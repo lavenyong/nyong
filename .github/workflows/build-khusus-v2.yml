@@ -1,4 +1,4 @@
-name: Build Khusus V2 (Kotlin + Gradle Kotlin DSL)
+name: Build Khusus V2 (Android Gradle)
 
 on:
   workflow_dispatch:
@@ -39,14 +39,11 @@ jobs:
           mkdir -p workspace
           unzip -q source.zip -d workspace
 
-      - name: Cari Folder Project Kotlin DSL
+      - name: Cari Folder Project Android
         run: |
           ROOT="$(find workspace -not -path "*/__MACOSX/*" -type f -name "gradlew" -print -quit | xargs -r dirname)"
           if [ -z "$ROOT" ]; then
-            ROOT="$(find workspace -not -path "*/__MACOSX/*" -type f \( -name "settings.gradle.kts" -o -name "build.gradle.kts" \) -print -quit | xargs -r dirname)"
-          fi
-          if [ -z "$ROOT" ]; then
-            echo "::error::Project Kotlin DSL (gradlew / settings.gradle.kts / build.gradle.kts) tidak ditemukan di dalam ZIP"
+            echo "::error::gradlew tidak ditemukan di dalam ZIP"
             exit 1
           fi
           echo "PROJECT_DIR=$ROOT" >> "$GITHUB_ENV"
@@ -70,17 +67,12 @@ jobs:
             yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null 2>&1 || true
           fi
 
-          if [ -f ./gradlew ]; then
-            sed -i 's/\r$//' ./gradlew
-            chmod +x ./gradlew
-            GRADLE_CMD="./gradlew"
-          else
-            GRADLE_CMD="gradle"
-          fi
+          sed -i 's/\r$//' ./gradlew
+          chmod +x ./gradlew
 
-          if ! $GRADLE_CMD assembleRelease -x lint -x lintVitalRelease -x lintVitalAnalyzeRelease --no-daemon --stacktrace; then
+          if ! ./gradlew assembleRelease -x lint -x lintVitalRelease -x lintVitalAnalyzeRelease --no-daemon --stacktrace; then
             echo "::warning::assembleRelease gagal, mencoba assembleDebug..."
-            $GRADLE_CMD assembleDebug -x lint --no-daemon --stacktrace
+            ./gradlew assembleDebug -x lint --no-daemon --stacktrace
           fi
 
       - name: Kumpulkan APK
